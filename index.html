@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expediente México: Identidad y Memoria · Estación Interactiva</title>
+  <!-- Tailwind CSS para diseño responsivo y utilidades editoriales -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografías editoriales Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #f7f3eb;
+      --bg-surface: #ffffff;
+      --bg-tint: #efe8da;
+      --ink: #1e242b;
+      --ink-soft: #525c68;
+      --cobalt: #1b4965;
+      --cobalt-hover: #13354b;
+      --terracotta: #c84b31;
+      --jade: #1e6f5c;
+      --ochre: #d9822b;
+      --border: #dcd2c0;
+      --shadow: 0 12px 32px rgba(30, 36, 43, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(rgba(27, 73, 101, 0.06) 1px, transparent 1px),
+        radial-gradient(rgba(200, 75, 49, 0.05) 1px, var(--bg-paper) 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .font-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .card-editorial {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-editorial {
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-editorial:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+    }
+
+    .btn-editorial:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-editorial:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-stage {
+      animation: fadeSlide 0.32s ease-out forwards;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-tint);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--cobalt);
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center px-3 sm:px-6 py-5 sm:py-8">
+
+  <!-- Notificación flotante no intrusiva (sin alert()) -->
+  <div id="toast-banner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div class="bg-[#1b4965] text-white px-5 py-3 rounded-xl shadow-xl border-l-4 border-[#d9822b] text-xs sm:text-sm font-semibold flex items-center gap-2.5">
+      <span id="toast-message">Aviso de estación</span>
+    </div>
+  </div>
+
+  <!-- Barra Superior Tipo Galería Editorial -->
+  <header class="w-full max-w-5xl card-editorial rounded-2xl border-t-[5px] border-t-[#c84b31] px-4 sm:px-6 py-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-[#1b4965] text-white flex items-center justify-center font-extrabold text-lg tracking-wider shrink-0 shadow-sm">
+        MX
+      </div>
+      <div>
+        <h1 class="font-editorial text-xl sm:text-2xl font-bold text-[#1b4965] leading-tight">
+          Expediente México: Identidad y Memoria
+        </h1>
+        <p class="text-xs sm:text-sm text-[#525c68]">
+          Módulo Interactivo de Sala · Psicología, Cultura y Sociedad
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <div class="bg-[#efe8da] border border-[#dcd2c0] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#1e242b]">
+        Ubicación: <span id="hud-room" class="text-[#c84b31]">Recepción</span>
+      </div>
+      <div class="bg-[#efe8da] border border-[#dcd2c0] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-[#1e242b]">
+        Puntaje: <span id="hud-points" class="text-[#1e6f5c]">0 / 100</span>
+      </div>
+      <button onclick="toggleApaModal(true)" class="btn-editorial bg-white hover:bg-[#1b4965] text-[#1b4965] hover:text-white border-2 border-[#1b4965] px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold cursor-pointer">
+        Fuentes APA 7.ª
+      </button>
+    </div>
+  </header>
+
+  <!-- Espacio de Trabajo: Bitácora Lateral + Escenario Principal -->
+  <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+
+    <!-- Panel Lateral: Bitácora de las 5 Salas -->
+    <aside class="card-editorial rounded-2xl p-5">
+      <span class="block text-[11px] uppercase tracking-widest text-[#525c68] font-extrabold mb-3">
+        Bitácora de Salas
+      </span>
+      <div id="route-list" class="flex flex-col gap-2.5">
+        <!-- Renderizado dinámico de las 5 salas -->
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-dashed border-[#dcd2c0]">
+        <span class="block text-[11px] uppercase tracking-widest text-[#525c68] font-extrabold mb-1">
+          Avance del recorrido
+        </span>
+        <strong id="progress-label" class="text-sm font-bold text-[#1b4965]">0% completado</strong>
+        <div class="h-2.5 bg-[#efe8da] rounded-full overflow-hidden mt-2">
+          <div id="meter-fill" class="h-full bg-gradient-to-r from-[#1b4965] to-[#1e6f5c] transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Escenario Principal Interactivo -->
+    <main id="stage-card" class="card-editorial rounded-2xl p-6 sm:p-8">
+      <!-- Renderizado dinámico del contenido del juego -->
+    </main>
+
+  </div>
+
+  <!-- Modal de Referencias Bibliográficas (Formato APA 7.ª Edición) -->
+  <div id="apa-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1e242b]/70 backdrop-blur-xs" onclick="if(event.target === this) toggleApaModal(false)">
+    <div class="bg-white border border-[#dcd2c0] border-t-[5px] border-t-[#1b4965] rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-2xl animate-stage">
+      <div class="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b31]">Fundamentación Académica</span>
+          <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-[#1b4965]">
+            Referencias Bibliográficas (APA 7.ª edición)
+          </h3>
+        </div>
+        <button onclick="toggleApaModal(false)" class="w-9 h-9 rounded-lg bg-[#f7f3eb] hover:bg-[#efe8da] text-[#1e242b] font-bold flex items-center justify-center cursor-pointer" aria-label="Cerrar modal">
+          ✕
+        </button>
+      </div>
+
+      <ul class="space-y-3 text-xs sm:text-sm text-[#1e242b] leading-relaxed">
+        <li class="pl-6 -indent-6">Bartra, R. (1987). <em>La jaula de la melancolía: Identidad y metamorfosis del mexicano</em>. Grijalbo.</li>
+        <li class="pl-6 -indent-6">Bonfil Batalla, G. (1987). <em>México profundo: Una civilización negada</em>. CIESAS / SEP.</li>
+        <li class="pl-6 -indent-6">Díaz-Guerrero, R. (1994). <em>Psicología del mexicano: Descubrimiento de la etnopsicología</em> (6.ª ed.). Trillas.</li>
+        <li class="pl-6 -indent-6">Instituto Nacional de Estadística y Geografía [INEGI]. (2020). <em>Censo de Población y Vivienda 2020: Diversidad lingüística y población afromexicana</em>. INEGI.</li>
+        <li class="pl-6 -indent-6">Organización de las Naciones Unidas para la Educación, la Ciencia y la Cultura [UNESCO]. (2008). <em>Las fiestas indígenas dedicadas a los muertos</em>. Patrimonio Cultural Inmaterial de la Humanidad.</li>
+        <li class="pl-6 -indent-6">Organización de las Naciones Unidas para la Educación, la Ciencia y la Cultura [UNESCO]. (2010). <em>La cocina tradicional mexicana, cultura comunitaria, ancestral y viva: El paradigma de Michoacán</em>. Patrimonio Cultural Inmaterial de la Humanidad.</li>
+        <li class="pl-6 -indent-6">Paz, O. (1950). <em>El laberinto de la soledad</em>. Cuadernos Americanos.</li>
+        <li class="pl-6 -indent-6">Ramos, S. (1934). <em>El perfil del hombre y la cultura en México</em>. Imprenta Mundial.</li>
+      </ul>
+
+      <div class="mt-6 pt-4 border-t border-[#dcd2c0] flex justify-end">
+        <button onclick="toggleApaModal(false)" class="btn-editorial bg-[#1b4965] hover:bg-[#13354b] text-white px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer">
+          Cerrar referencias
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. ESTRUCTURA DE SALAS Y BANCO DE 10 RETOS INTERACTIVOS (SIN AUDIO)
+     * =========================================================================
+     */
+    const salasInfo = [
+      { num: 1, name: "Sala 1", topic: "Prototipo psicológico" },
+      { num: 2, name: "Sala 2", topic: "Carácter y diversidad" },
+      { num: 3, name: "Sala 3", topic: "Arte y expresiones" },
+      { num: 4, name: "Sala 4", topic: "Sabores y tradiciones" },
+      { num: 5, name: "Sala 5", topic: "Ayer, hoy y mañana" }
+    ];
+
+    const challenges = [
+      // ================= SALA 1 =================
+      {
+        sala: 1,
+        kicker: "Sala 1 · ¿Quién es el mexicano? El prototipo psicológico",
+        type: "trivia",
+        title: "Reto 1: Autores y teorías sobre la psicología del mexicano",
+        context: "Mientras Samuel Ramos (1934) analizó el sentimiento de inferioridad como mecanismo compensatorio tras la Colonia y la Revolución, Rogelio Díaz-Guerrero impulsó investigaciones empíricas basadas en las premisas histórico-socioculturales (PHSC) de la familia mexicana.",
+        question: "¿Qué enfoque científico fundó Rogelio Díaz-Guerrero para estudiar el comportamiento del mexicano?",
+        options: [
+          "Etnopsicología mexicana",
+          "Psicoanálisis del mestizaje",
+          "Antropología simbólica",
+          "Conductismo posrevolucionario"
+        ],
+        correctIndex: 0,
+        explanation: "Rogelio Díaz-Guerrero desarrolló la Etnopsicología mexicana, demostrando con datos empíricos cómo las normas familiares y culturales orientan los estilos de afrontamiento."
+      },
+      {
+        sala: 1,
+        kicker: "Sala 1 · ¿Quién es el mexicano? El prototipo psicológico",
+        type: "classifier",
+        title: "Reto 2: Clasificador crítico · Estereotipo vs. Análisis sociocultural",
+        context: "Roger Bartra advirtió en 'La jaula de la melancolía' sobre el riesgo de encerrar a toda una población en un molde fijo. Clasifica cada enunciado según corresponda:",
+        items: [
+          {
+            text: "«Todos los mexicanos son fatalistas y pasivos por naturaleza genética».",
+            answer: "stereo"
+          },
+          {
+            text: "«El uso de diminutivos y cortesía indirecta funciona como recurso pragmático para suavizar tensiones sociales».",
+            answer: "socio"
+          },
+          {
+            text: "«La identidad nacional es un proceso histórico plural y cambiante, no una esencia única».",
+            answer: "socio"
+          }
+        ],
+        explanation: "Los rasgos atribuidos 'al mexicano' responden a contextos históricos y relacionales diversos, nunca a determinismos biológicos."
+      },
+
+      // ================= SALA 2 =================
+      {
+        sala: 2,
+        kicker: "Sala 2 · El carácter y la diversidad del mexicano",
+        type: "trivia",
+        title: "Reto 3: Familia, comunidad y reciprocidad social",
+        context: "En comunidades de Oaxaca, Veracruz, Puebla y otras regiones del país, persiste una institución ancestral de trabajo colectivo gratuito para construir caminos, escuelas o preparar festividades patronales.",
+        question: "¿Cómo se denomina esta práctica comunitaria de cooperación solidaria?",
+        options: [
+          "Individualismo afiliativo",
+          "Tequio o faena comunitaria",
+          "Compadrazgo mercantil",
+          "Aparcería"
+        ],
+        correctIndex: 1,
+        explanation: "El tequio (del náhuatl tequitl, trabajo o tributo) articula el sentido de pertenencia colectiva y corresponsabilidad comunitaria."
+      },
+      {
+        sala: 2,
+        kicker: "Sala 2 · El carácter y la diversidad del mexicano",
+        type: "trivia",
+        title: "Reto 4: Pluralidad demográfica, lingüística y afromexicana",
+        context: "La población mexicana integra comunidades rurales y urbanas, distintas generaciones, pueblos originarios y población afromexicana reconocida constitucionalmente.",
+        question: "¿Cuántas agrupaciones lingüísticas originarias (lenguas indígenas nacionales) reconoce oficialmente México según el INEGI?",
+        options: [
+          "15 agrupaciones lingüísticas",
+          "32 agrupaciones lingüísticas",
+          "68 agrupaciones lingüísticas con 364 variantes",
+          "Únicamente náhuatl, maya y zapoteco"
+        ],
+        correctIndex: 2,
+        explanation: "México posee 68 agrupaciones lingüísticas originarias y más de 2.5 millones de personas que se autorreconocen como afromexicanas (INEGI, 2020)."
+      },
+
+      // ================= SALA 3 =================
+      {
+        sala: 3,
+        kicker: "Sala 3 · El arte y las expresiones culturales",
+        type: "trivia",
+        title: "Reto 5: El Muralismo mexicano y la narrativa visual",
+        context: "En la década de 1920, el movimiento muralista transformó los muros de edificios públicos en libros abiertos sobre la historia indígena, la conquista, la Revolución y las luchas obreras y campesinas.",
+        question: "¿Quiénes integran la célebre tríada de 'Los Tres Grandes' del muralismo mexicano?",
+        options: [
+          "Frida Kahlo, María Izquierdo y Remedios Varo",
+          "Diego Rivera, José Clemente Orozco y David Alfaro Siqueiros",
+          "Rufino Tamayo, Saturnino Herrán y José Guadalupe Posada",
+          "Juan Rulfo, Octavio Paz y Carlos Fuentes"
+        ],
+        correctIndex: 1,
+        explanation: "Rivera, Orozco y Siqueiros consolidaron un lenguaje plástico monumental comprometido con la historia y la identidad social."
+      },
+      {
+        sala: 3,
+        kicker: "Sala 3 · El arte y las expresiones culturales",
+        type: "trivia",
+        title: "Reto 6: Arte popular, literatura y símbolos nacionales",
+        context: "Desde el barro negro de Oaxaca, la talavera poblana y los alebrijes de cartonería, hasta la narrativa de Juan Rulfo ('Pedro Páramo') y la Época de Oro del cine mexicano, las artes proyectan distintas facetas del país.",
+        question: "¿Qué valor sociocultural caracteriza a las artesanías y el arte popular mexicano?",
+        options: [
+          "Reproducen moldes industriales sin vínculo comunitario",
+          "Preservan técnicas heredadas, símbolos territoriales y cosmovisiones locales",
+          "Son idénticas en todas las entidades federativas",
+          "Carecen de evolución estética"
+        ],
+        correctIndex: 1,
+        explanation: "Cada pieza artesanal condensa saberes transmitidos por generaciones y la relación simbólica de cada comunidad con su territorio."
+      },
+
+      // ================= SALA 4 =================
+      {
+        sala: 4,
+        kicker: "Sala 4 · Sabores, sonidos y tradiciones de México",
+        type: "mosaic",
+        title: "Reto 7: Mosaico curatorial de expresiones musicales regionales",
+        context: "Analiza las cuatro cédulas curatoriales sobre tradiciones musicales emblemáticas de México y responde la pregunta de síntesis:",
+        cards: [
+          { title: "Son Jarocho", desc: "Veracruz · Fusión indígena, española y africana; jarana, requinto, arpa y tarima." },
+          { title: "Mariachi", desc: "Occidente/Jalisco · Trompetas, violines, guitarrón y vihuela; Patrimonio UNESCO." },
+          { title: "Música Norteña", desc: "Norte de México · Acordeón y bajo sexto; corridos, polcas y crónica fronteriza." },
+          { title: "Canción Ranchera", desc: "Género lírico centrado en el arraigo rural, el desamor y la emotividad." }
+        ],
+        question: "¿Qué tradición musical del Sotavento veracruzano se celebra de forma comunitaria alrededor de la tarima y el fandango?",
+        options: [
+          "Música Norteña",
+          "Son Jarocho",
+          "Banda Sinaloense",
+          "Trova Yucateca"
+        ],
+        correctIndex: 1,
+        explanation: "El Son Jarocho articula música, poesía improvisada (décimas y versada) y baile colectivo en el fandango comunitario."
+      },
+      {
+        sala: 4,
+        kicker: "Sala 4 · Sabores, sonidos y tradiciones de México",
+        type: "trivia",
+        title: "Reto 8: Gastronomía y Patrimonio Cultural Inmaterial UNESCO",
+        context: "Tanto la cocina tradicional mexicana (2010) como las festividades indígenas dedicadas a los muertos (2008) fueron reconocidas por la UNESCO como Patrimonio Cultural Inmaterial de la Humanidad.",
+        question: "¿Cuál es la base agrícola mesoamericana que sustenta la cocina tradicional mexicana?",
+        options: [
+          "Trigo, cebada y olivo",
+          "El sistema de la milpa: maíz, frijol y chile (junto con calabaza)",
+          "Arroz, soya y caña de azúcar",
+          "Papa, quinua y café"
+        ],
+        correctIndex: 1,
+        explanation: "La milpa representa un agroecosistema sustentable y el eje simbólico, ritual y nutricional de la gastronomía mexicana (UNESCO, 2010)."
+      },
+
+      // ================= SALA 5 =================
+      {
+        sala: 5,
+        kicker: "Sala 5 · El mexicano de ayer, hoy y mañana",
+        type: "trivia",
+        title: "Reto 9: Globalización, migración y transformación identitaria",
+        context: "Hoy las identidades mexicanas se configuran entre lo local y lo global: urbes hiperconectadas, juventudes digitales, comunidades transnacionales migrantes y movimientos por la equidad y los derechos.",
+        question: "¿Cómo se define con mayor rigor la identidad mexicana contemporánea?",
+        options: [
+          "Como un modelo rígido e idéntico al del siglo XIX",
+          "Como una identidad plural, dinámica e híbrida en diálogo constante con el mundo",
+          "Como la pérdida total de las tradiciones regionales",
+          "Como un fenómeno exclusivo de las grandes capitales"
+        ],
+        correctIndex: 1,
+        explanation: "Ser mexicano hoy abarca múltiples formas de habitar la cultura: indígenas, afromexicanas, urbanas, rurales, digitales y migrantes."
+      },
+      {
+        sala: 5,
+        kicker: "Sala 5 · El mexicano de ayer, hoy y mañana",
+        type: "reflection",
+        title: "Reto 10: Cápsula de reflexión final del visitante",
+        context: "Has concluido las cinco salas del recorrido: desde el análisis del prototipo psicológico hasta la diversidad regional, el arte, el patrimonio vivo y los retos actuales.",
+        question: "Con tus propias palabras: ¿Qué significa ser mexicano o mexicana en la actualidad más allá de los estereotipos?",
+        placeholder: "Redacta tu reflexión crítica (mínimo 25 caracteres) para emitir tu constancia del museo..."
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. ESTADO DEL JUEGO Y CONTROLADORES DE INTERFAZ
+     * =========================================================================
+     */
+    let state = {
+      screen: "intro", // intro | quiz | results
+      currentIdx: 0,
+      score: 0,
+      salaScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      answered: false,
+      classifierSelections: {},
+      reflectionText: ""
+    };
+
+    const stage = document.getElementById("stage-card");
+    const routeList = document.getElementById("route-list");
+    const hudRoom = document.getElementById("hud-room");
+    const hudPoints = document.getElementById("hud-points");
+    const meterFill = document.getElementById("meter-fill");
+    const progressLabel = document.getElementById("progress-label");
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById("toast-banner");
+      const textEl = document.getElementById("toast-message");
+      textEl.textContent = msg;
+      banner.classList.remove("opacity-0");
+      banner.classList.add("opacity-100");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.remove("opacity-100");
+        banner.classList.add("opacity-0");
+      }, 3000);
+    }
+
+    function updateSidebarAndHUD() {
+      hudPoints.textContent = `${state.score} / 100`;
+
+      let activeSala = 0;
+      let pct = 0;
+
+      if (state.screen === "intro") {
+        hudRoom.textContent = "Recepción";
+        pct = 0;
+      } else if (state.screen === "results") {
+        hudRoom.textContent = "Finalizado";
+        activeSala = 6;
+        pct = 100;
+      } else {
+        const ch = challenges[state.currentIdx];
+        activeSala = ch.sala;
+        hudRoom.textContent = `Sala ${ch.sala} (${state.currentIdx + 1}/10)`;
+        pct = Math.round((state.currentIdx / challenges.length) * 100);
+      }
+
+      meterFill.style.width = `${pct}%`;
+      progressLabel.textContent = `${pct}% completado`;
+
+      routeList.innerHTML = salasInfo.map(s => {
+        let baseClass = "p-2.5 rounded-xl border text-xs transition-all ";
+        let labelClass = "block font-extrabold ";
+        let statusText = s.name;
+
+        if (s.num === activeSala) {
+          baseClass += "bg-[#eef5f9] border-[#1b4965] border-l-4";
+          labelClass += "text-[#c84b31]";
+          statusText = `${s.name} · En curso`;
+        } else if (s.num < activeSala) {
+          baseClass += "bg-[#edf7f4] border-[#1e6f5c] border-l-4";
+          labelClass += "text-[#1e6f5c]";
+          statusText = `${s.name} ✓ (${state.salaScores[s.num]}/20 pts)`;
+        } else {
+          baseClass += "bg-[#f7f3eb] border-[#dcd2c0] text-[#525c68]";
+          labelClass += "text-[#c84b31]";
+        }
+
+        return `
+          <div class="${baseClass}">
+            <strong class="${labelClass}">${statusText}</strong>
+            <span class="text-[#1e242b] font-medium">${s.topic}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderIntro() {
+      updateSidebarAndHUD();
+      stage.classList.remove("animate-stage");
+      void stage.offsetWidth;
+      stage.classList.add("animate-stage");
+
+      stage.innerHTML = `
+        <div class="border-b-2 border-[#efe8da] pb-5 mb-6">
+          <span class="inline-block bg-[#fae8e3] text-[#c84b31] font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-md mb-2.5">
+            Estación Interactiva del Museo
+          </span>
+          <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-[#1b4965] leading-tight mb-3">
+            Explora y cuestiona la Identidad Mexicana
+          </h2>
+          <p class="text-[#525c68] text-sm sm:text-base leading-relaxed">
+            Pon a prueba tu mirada crítica a través de <strong class="text-[#1e242b]">5 salas y 10 retos interactivos</strong> sobre psicología del mexicano, diversidad cultural, expresiones artísticas, patrimonio gastronómico y transformaciones contemporáneas.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 mb-7">
+          <div class="bg-[#f7f3eb] border border-[#dcd2c0] rounded-xl p-4">
+            <small class="text-[#c84b31] font-extrabold uppercase text-[11px] tracking-wider">Sala 1</small>
+            <h4 class="font-bold text-[#1b4965] text-sm sm:text-base mt-0.5 mb-1">¿Quién es el mexicano?</h4>
+            <p class="text-xs text-[#525c68]">Prototipo psicológico, antecedentes históricos y autores clave.</p>
+          </div>
+          <div class="bg-[#f7f3eb] border border-[#dcd2c0] rounded-xl p-4">
+            <small class="text-[#c84b31] font-extrabold uppercase text-[11px] tracking-wider">Sala 2</small>
+            <h4 class="font-bold text-[#1b4965] text-sm sm:text-base mt-0.5 mb-1">Carácter y diversidad</h4>
+            <p class="text-xs text-[#525c68]">Valores, familia, tequio, regiones y pluralidad lingüística.</p>
+          </div>
+          <div class="bg-[#f7f3eb] border border-[#dcd2c0] rounded-xl p-4">
+            <small class="text-[#c84b31] font-extrabold uppercase text-[11px] tracking-wider">Sala 3</small>
+            <h4 class="font-bold text-[#1b4965] text-sm sm:text-base mt-0.5 mb-1">Arte y expresiones</h4>
+            <p class="text-xs text-[#525c68]">Muralismo, arte popular, literatura, cine y símbolos.</p>
+          </div>
+          <div class="bg-[#f7f3eb] border border-[#dcd2c0] rounded-xl p-4">
+            <small class="text-[#c84b31] font-extrabold uppercase text-[11px] tracking-wider">Sala 4</small>
+            <h4 class="font-bold text-[#1b4965] text-sm sm:text-base mt-0.5 mb-1">Sabores y tradiciones</h4>
+            <p class="text-xs text-[#525c68]">Cocina UNESCO, mosaico musical regional y festividades.</p>
+          </div>
+          <div class="bg-[#f7f3eb] border border-[#dcd2c0] rounded-xl p-4 sm:col-span-2 lg:col-span-2">
+            <small class="text-[#1e6f5c] font-extrabold uppercase text-[11px] tracking-wider">Sala 5</small>
+            <h4 class="font-bold text-[#1b4965] text-sm sm:text-base mt-0.5 mb-1">El mexicano de ayer, hoy y mañana</h4>
+            <p class="text-xs text-[#525c68]">Globalización, deconstrucción de estereotipos y cápsula de reflexión actual.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <span class="text-xs text-[#525c68]">Modalidad silenciosa de lectura y análisis · 100 puntos totales</span>
+          <button onclick="startGame()" class="btn-editorial bg-[#1b4965] hover:bg-[#13354b] text-white px-7 py-3.5 rounded-xl text-sm sm:text-base font-bold cursor-pointer shadow-md">
+            Iniciar recorrido por las 5 salas →
+          </button>
+        </div>
+      `;
+    }
+
+    function startGame() {
+      state = {
+        screen: "quiz",
+        currentIdx: 0,
+        score: 0,
+        salaScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+        answered: false,
+        classifierSelections: {},
+        reflectionText: ""
+      };
+      renderChallenge();
+    }
+
+    function renderChallenge() {
+      updateSidebarAndHUD();
+      const ch = challenges[state.currentIdx];
+      stage.classList.remove("animate-stage");
+      void stage.offsetWidth;
+      stage.classList.add("animate-stage");
+
+      let interactiveHTML = "";
+
+      if (ch.type === "trivia") {
+        const keys = ["A", "B", "C", "D"];
+        interactiveHTML = `
+          <p class="font-bold text-[#1e242b] text-base sm:text-lg mb-3.5">${ch.question}</p>
+          <div class="flex flex-col gap-3">
+            ${ch.options.map((opt, idx) => `
+              <button id="opt-${idx}" onclick="answerTrivia(${idx})" class="btn-editorial w-full text-left bg-white hover:bg-[#f2f7fa] border-2 border-[#dcd2c0] hover:border-[#1b4965] rounded-xl p-3.5 sm:p-4 text-sm sm:text-base text-[#1e242b] flex items-center gap-3.5 cursor-pointer">
+                <span class="w-8 h-8 rounded-lg bg-[#efe8da] text-[#1b4965] font-extrabold text-xs flex items-center justify-center shrink-0">
+                  ${keys[idx]}
+                </span>
+                <span>${opt}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (ch.type === "classifier") {
+        interactiveHTML = `
+          <p class="font-bold text-[#1e242b] text-base sm:text-lg mb-3.5">
+            Selecciona si cada afirmación corresponde a un <em>Estereotipo</em> o a un <em>Análisis sociocultural</em>:
+          </p>
+          <div class="space-y-3">
+            ${ch.items.map((item, idx) => `
+              <div id="cls-row-${idx}" class="bg-[#f7f3eb] border border-[#dcd2c0] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p class="text-sm sm:text-base text-[#1e242b] flex-grow">${item.text}</p>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button id="cls-${idx}-stereo" onclick="pickClassify(${idx}, 'stereo')" class="px-3.5 py-2 rounded-lg border-2 border-[#dcd2c0] bg-white text-[#1e242b] text-xs font-bold cursor-pointer transition-colors">
+                    Estereotipo
+                  </button>
+                  <button id="cls-${idx}-socio" onclick="pickClassify(${idx}, 'socio')" class="px-3.5 py-2 rounded-lg border-2 border-[#dcd2c0] bg-white text-[#1e242b] text-xs font-bold cursor-pointer transition-colors">
+                    Análisis sociocultural
+                  </button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="mt-4">
+            <button id="btn-verify-cls" onclick="checkClassifier()" class="btn-editorial bg-[#1b4965] hover:bg-[#13354b] text-white px-6 py-3 rounded-xl text-sm font-bold cursor-pointer">
+              Comprobar clasificación
+            </button>
+          </div>
+        `;
+      } else if (ch.type === "mosaic") {
+        const keys = ["A", "B", "C", "D"];
+        interactiveHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            ${ch.cards.map(c => `
+              <div class="bg-[#f7f3eb] border border-[#dcd2c0] border-t-[3px] border-t-[#1b4965] rounded-xl p-4">
+                <h4 class="font-bold text-[#1b4965] text-sm sm:text-base mb-1">${c.title}</h4>
+                <p class="text-xs sm:text-sm text-[#525c68]">${c.desc}</p>
+              </div>
+            `).join("")}
+          </div>
+          <p class="font-bold text-[#1e242b] text-base sm:text-lg mb-3.5">${ch.question}</p>
+          <div class="flex flex-col gap-3">
+            ${ch.options.map((opt, idx) => `
+              <button id="opt-${idx}" onclick="answerTrivia(${idx})" class="btn-editorial w-full text-left bg-white hover:bg-[#f2f7fa] border-2 border-[#dcd2c0] hover:border-[#1b4965] rounded-xl p-3.5 sm:p-4 text-sm sm:text-base text-[#1e242b] flex items-center gap-3.5 cursor-pointer">
+                <span class="w-8 h-8 rounded-lg bg-[#efe8da] text-[#1b4965] font-extrabold text-xs flex items-center justify-center shrink-0">
+                  ${keys[idx]}
+                </span>
+                <span>${opt}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else if (ch.type === "reflection") {
+        interactiveHTML = `
+          <p class="font-bold text-[#1e242b] text-base sm:text-lg mb-3">${ch.question}</p>
+          <textarea id="reflection-input" rows="4" placeholder="${ch.placeholder}" class="w-full bg-[#f7f3eb] focus:bg-white border-2 border-[#dcd2c0] focus:border-[#1b4965] rounded-xl p-4 text-sm sm:text-base text-[#1e242b] outline-none resize-y mb-3"></textarea>
+          <button id="btn-save-ref" onclick="saveReflection()" class="btn-editorial bg-[#1e6f5c] hover:bg-[#175748] text-white px-6 py-3 rounded-xl text-sm font-bold cursor-pointer">
+            Registrar reflexión (+10 pts)
+          </button>
+        `;
+      }
+
+      stage.innerHTML = `
+        <div class="mb-4">
+          <span class="inline-block bg-[#fae8e3] text-[#c84b31] font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-md mb-2">
+            ${ch.kicker}
+          </span>
+          <h2 class="font-editorial text-2xl sm:text-3xl font-bold text-[#1b4965] leading-snug">
+            ${ch.title}
+          </h2>
+        </div>
+
+        <div class="bg-[#f7f3eb] border-l-4 border-[#d9822b] px-4 py-3.5 rounded-r-xl mb-6 text-sm sm:text-base text-[#1e242b]">
+          ${ch.context}
+        </div>
+
+        ${interactiveHTML}
+
+        <div id="feedback-panel" class="hidden mt-6 p-4 sm:p-5 rounded-xl border text-sm sm:text-base"></div>
+
+        <div class="mt-6 flex justify-end">
+          <button id="next-btn" onclick="goNext()" class="hidden btn-editorial bg-[#1b4965] hover:bg-[#13354b] text-white px-6 py-3 rounded-xl text-sm sm:text-base font-bold cursor-pointer shadow-sm">
+            ${state.currentIdx < challenges.length - 1 ? "Continuar al siguiente reto →" : "Ver constancia final →"}
+          </button>
+        </div>
+      `;
+    }
+
+    function answerTrivia(selectedIdx) {
+      if (state.answered) return;
+      state.answered = true;
+      const ch = challenges[state.currentIdx];
+      const ok = selectedIdx === ch.correctIndex;
+
+      ch.options.forEach((_, idx) => {
+        const btn = document.getElementById(`opt-${idx}`);
+        btn.disabled = true;
+        btn.classList.remove("bg-white", "border-[#dcd2c0]", "hover:bg-[#f2f7fa]", "hover:border-[#1b4965]");
+        if (idx === ch.correctIndex) {
+          btn.classList.add("bg-[#e6f4f0]", "border-[#1e6f5c]", "text-[#104236]", "font-semibold");
+        } else if (idx === selectedIdx && !ok) {
+          btn.classList.add("bg-[#fcebe8]", "border-[#c84b31]", "text-[#7d2514]");
+        } else {
+          btn.classList.add("bg-white", "border-[#dcd2c0]");
+        }
+      });
+
+      if (ok) {
+        state.score += 10;
+        state.salaScores[ch.sala] += 10;
+      }
+      updateSidebarAndHUD();
+
+      const panel = document.getElementById("feedback-panel");
+      panel.classList.remove("hidden");
+      if (ok) {
+        panel.className = "mt-6 p-4 sm:p-5 rounded-xl border border-[#1e6f5c] bg-[#edf7f4] text-sm sm:text-base animate-stage";
+        panel.innerHTML = `
+          <h4 class="font-bold text-[#1e6f5c] mb-1">✓ ¡Correcto! (+10 puntos)</h4>
+          <p class="text-[#1e242b]">${ch.explanation}</p>
+        `;
+      } else {
+        panel.className = "mt-6 p-4 sm:p-5 rounded-xl border border-[#c84b31] bg-[#fdf0ed] text-sm sm:text-base animate-stage";
+        panel.innerHTML = `
+          <h4 class="font-bold text-[#c84b31] mb-1">Nota curatorial</h4>
+          <p class="text-[#1e242b]">${ch.explanation}</p>
+        `;
+      }
+
+      document.getElementById("next-btn").classList.remove("hidden");
+    }
+
+    function pickClassify(idx, val) {
+      if (state.answered) return;
+      state.classifierSelections[idx] = val;
+      const btnStereo = document.getElementById(`cls-${idx}-stereo`);
+      const btnSocio = document.getElementById(`cls-${idx}-socio`);
+
+      btnStereo.className = val === "stereo"
+        ? "px-3.5 py-2 rounded-lg border-2 border-[#c84b31] bg-[#fae8e3] text-[#c84b31] text-xs font-extrabold cursor-pointer"
+        : "px-3.5 py-2 rounded-lg border-2 border-[#dcd2c0] bg-white text-[#1e242b] text-xs font-bold cursor-pointer";
+
+      btnSocio.className = val === "socio"
+        ? "px-3.5 py-2 rounded-lg border-2 border-[#1e6f5c] bg-[#e6f4f0] text-[#1e6f5c] text-xs font-extrabold cursor-pointer"
+        : "px-3.5 py-2 rounded-lg border-2 border-[#dcd2c0] bg-white text-[#1e242b] text-xs font-bold cursor-pointer";
+    }
+
+    function checkClassifier() {
+      if (state.answered) return;
+      const ch = challenges[state.currentIdx];
+      if (Object.keys(state.classifierSelections).length < ch.items.length) {
+        showToast("Clasifica las tres afirmaciones antes de comprobar.");
+        return;
+      }
+      state.answered = true;
+      document.getElementById("btn-verify-cls").disabled = true;
+
+      let hits = 0;
+      ch.items.forEach((item, idx) => {
+        const row = document.getElementById(`cls-row-${idx}`);
+        document.getElementById(`cls-${idx}-stereo`).disabled = true;
+        document.getElementById(`cls-${idx}-socio`).disabled = true;
+        if (state.classifierSelections[idx] === item.answer) {
+          hits++;
+          row.classList.add("border-[#1e6f5c]", "bg-[#edf7f4]");
+        } else {
+          row.classList.add("border-[#c84b31]", "bg-[#fdf0ed]");
+        }
+      });
+
+      const pts = hits === 3 ? 10 : (hits === 2 ? 6 : 3);
+      state.score += pts;
+      state.salaScores[ch.sala] += pts;
+      updateSidebarAndHUD();
+
+      const panel = document.getElementById("feedback-panel");
+      panel.classList.remove("hidden");
+      if (hits === 3) {
+        panel.className = "mt-6 p-4 sm:p-5 rounded-xl border border-[#1e6f5c] bg-[#edf7f4] text-sm sm:text-base animate-stage";
+        panel.innerHTML = `
+          <h4 class="font-bold text-[#1e6f5c] mb-1">✓ ¡Clasificación perfecta! (${hits}/3 · +${pts} pts)</h4>
+          <p class="text-[#1e242b]">${ch.explanation}</p>
+        `;
+      } else {
+        panel.className = "mt-6 p-4 sm:p-5 rounded-xl border border-[#c84b31] bg-[#fdf0ed] text-sm sm:text-base animate-stage";
+        panel.innerHTML = `
+          <h4 class="font-bold text-[#c84b31] mb-1">Resultado: ${hits}/3 aciertos (+${pts} pts)</h4>
+          <p class="text-[#1e242b]">${ch.explanation}</p>
+        `;
+      }
+
+      document.getElementById("next-btn").classList.remove("hidden");
+    }
+
+    function saveReflection() {
+      if (state.answered) return;
+      const input = document.getElementById("reflection-input");
+      const text = input.value.trim();
+      if (text.length < 25) {
+        showToast("Escribe una reflexión de al menos 25 caracteres para finalizar.");
+        input.focus();
+        return;
+      }
+      state.answered = true;
+      state.reflectionText = text;
+      const ch = challenges[state.currentIdx];
+      state.score += 10;
+      state.salaScores[ch.sala] += 10;
+      updateSidebarAndHUD();
+
+      input.disabled = true;
+      document.getElementById("btn-save-ref").disabled = true;
+
+      const panel = document.getElementById("feedback-panel");
+      panel.classList.remove("hidden");
+      panel.className = "mt-6 p-4 sm:p-5 rounded-xl border border-[#1e6f5c] bg-[#edf7f4] text-sm sm:text-base animate-stage";
+      panel.innerHTML = `
+        <h4 class="font-bold text-[#1e6f5c] mb-1">✓ Reflexión guardada (+10 puntos)</h4>
+        <p class="text-[#1e242b]">Tu aportación integra el análisis crítico y la diversidad cultural de México en la actualidad.</p>
+      `;
+
+      document.getElementById("next-btn").classList.remove("hidden");
+    }
+
+    function goNext() {
+      if (state.currentIdx < challenges.length - 1) {
+        state.currentIdx++;
+        state.answered = false;
+        state.classifierSelections = {};
+        renderChallenge();
+      } else {
+        state.screen = "results";
+        renderResults();
+      }
+    }
+
+    function renderResults() {
+      updateSidebarAndHUD();
+      stage.classList.remove("animate-stage");
+      void stage.offsetWidth;
+      stage.classList.add("animate-stage");
+
+      let title = "Visitante Explorador";
+      if (state.score >= 90) title = "Curador Crítico de la Identidad Mexicana";
+      else if (state.score >= 70) title = "Investigador Sociocultural Destacado";
+
+      const safeReflection = state.reflectionText
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      stage.innerHTML = `
+        <div class="border-4 border-double border-[#1b4965] bg-[#f7f3eb] rounded-2xl p-6 sm:p-8 text-center">
+          <span class="inline-block bg-[#fae8e3] text-[#c84b31] font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-md mb-2">
+            Constancia de Recorrido Interactivo
+          </span>
+          <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-[#1b4965] my-1">
+            ${title}
+          </h2>
+          <p class="text-sm text-[#525c68]">
+            Has completado las 5 salas temáticas de Expediente México
+          </p>
+
+          <div class="text-4xl sm:text-5xl font-extrabold text-[#c84b31] my-4">
+            ${state.score} / 100 pts
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 my-5">
+            <div class="bg-white border border-[#dcd2c0] rounded-xl p-3 text-xs sm:text-sm">
+              <strong class="block text-[#1b4965]">Sala 1</strong>
+              <span>${state.salaScores[1]} / 20 pts</span>
+            </div>
+            <div class="bg-white border border-[#dcd2c0] rounded-xl p-3 text-xs sm:text-sm">
+              <strong class="block text-[#1b4965]">Sala 2</strong>
+              <span>${state.salaScores[2]} / 20 pts</span>
+            </div>
+            <div class="bg-white border border-[#dcd2c0] rounded-xl p-3 text-xs sm:text-sm">
+              <strong class="block text-[#1b4965]">Sala 3</strong>
+              <span>${state.salaScores[3]} / 20 pts</span>
+            </div>
+            <div class="bg-white border border-[#dcd2c0] rounded-xl p-3 text-xs sm:text-sm">
+              <strong class="block text-[#1b4965]">Sala 4</strong>
+              <span>${state.salaScores[4]} / 20 pts</span>
+            </div>
+            <div class="bg-white border border-[#dcd2c0] rounded-xl p-3 text-xs sm:text-sm col-span-2 sm:col-span-1">
+              <strong class="block text-[#1b4965]">Sala 5</strong>
+              <span>${state.salaScores[5]} / 20 pts</span>
+            </div>
+          </div>
+
+          <div class="bg-white border-l-4 border-[#1e6f5c] p-4 rounded-r-xl text-left my-5">
+            <strong class="block text-xs uppercase tracking-wider text-[#1b4965] mb-1">
+              Reflexión registrada en Sala 5:
+            </strong>
+            <p class="italic text-sm sm:text-base text-[#1e242b]">
+              “${safeReflection}”
+            </p>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 mt-6">
+            <button onclick="copySummary()" class="btn-editorial bg-white hover:bg-[#1b4965] text-[#1b4965] hover:text-white border-2 border-[#1b4965] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+              Copiar resultado y reflexión
+            </button>
+            <button onclick="toggleApaModal(true)" class="btn-editorial bg-white hover:bg-[#1e6f5c] text-[#1e6f5c] hover:text-white border-2 border-[#1e6f5c] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+              Ver referencias APA 7.ª
+            </button>
+            <button onclick="startGame()" class="btn-editorial bg-[#1b4965] hover:bg-[#13354b] text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">
+              Reiniciar recorrido
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function copySummary() {
+      const msg = `Expediente México: Identidad y Memoria (${state.score}/100 pts)\nReflexión Sala 5: "${state.reflectionText}"`;
+      const tempArea = document.createElement("textarea");
+      tempArea.value = msg;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("¡Resultado y reflexión copiados al portapapeles!");
+      } catch (err) {
+        showToast("No se pudo copiar automáticamente.");
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function toggleApaModal(open) {
+      const modal = document.getElementById("apa-modal");
+      if (open) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      } else {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    // Iniciar estación en recepción
+    renderIntro();
+  </script>
+</body>
+</html>
